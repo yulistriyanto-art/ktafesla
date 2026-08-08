@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendaftaran Anggota FESPATI Lampung</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Cropper.js -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- SweetAlert2 untuk Notifikasi -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Konfigurasi Tailwind & CSS Kustom -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fespati: { dark: '#0a2e18', green: '#16a34a', gold: '#f59e0b', darkgold: '#d97706', light: '#f8fafc' }
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; background-image: radial-gradient(#16a34a22 1px, transparent 1px); background-size: 20px 20px; }
+        
+        /* Glassmorphism Classes */
+        .glass { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .glass-dark { background: rgba(10, 46, 24, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(22, 163, 74, 0.3); }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* KTA Card Styling */
+        .kta-card { width: 350px; height: 550px; background: linear-gradient(135deg, #0a2e18, #16a34a); position: relative; border-radius: 1rem; overflow: hidden; color: white; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .kta-gold-accent { position: absolute; top: 0; right: 0; width: 150px; height: 150px; background: linear-gradient(135deg, transparent, #f59e0b); opacity: 0.2; border-bottom-left-radius: 100%; }
+        
+        /* Animasi Transisi Halaman */
+        .page-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <nav class="glass-dark fixed w-full z-50 top-0 shadow-lg transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-20">
+                <div class="flex items-center cursor-pointer" onclick="navigate('home')">
+                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-fespati-green font-bold text-xl shadow-lg border-2 border-fespati-gold">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div class="ml-3">
+                        <span class="text-white font-bold text-xl tracking-wider block leading-tight">FESPATI</span>
+                        <span class="text-fespati-gold text-sm font-semibold tracking-widest">LAMPUNG</span>
+                    </div>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-1">
+                    <button onclick="navigate('home')" class="nav-btn text-gray-300 hover:text-fespati-gold px-4 py-2 rounded-xl text-sm font-medium transition"><i class="fa-solid fa-house mr-2"></i>Beranda</button>
+                    <button onclick="navigate('register')" class="nav-btn bg-fespati-gold hover:bg-fespati-darkgold text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md transition transform hover:scale-105"><i class="fa-solid fa-user-plus mr-2"></i>Daftar Baru</button>
+                    <button onclick="navigate('renewal')" class="nav-btn text-gray-300 hover:text-white px-4 py-2 rounded-xl text-sm font-medium transition"><i class="fa-solid fa-id-card-clip mr-2"></i>Perpanjang KTA</button>
+                    <button onclick="navigate('status')" class="nav-btn text-gray-300 hover:text-white px-4 py-2 rounded-xl text-sm font-medium transition"><i class="fa-solid fa-magnifying-glass mr-2"></i>Cek Status</button>
+                    <button onclick="navigate('admin-login')" class="ml-4 text-fespati-light hover:text-white border border-fespati-green px-4 py-2 rounded-xl text-sm font-medium transition"><i class="fa-solid fa-lock mr-2"></i>Admin</button>
+                </div>
+
+                <!-- Mobile menu button -->
+                <div class="flex items-center md:hidden">
+                    <button id="mobile-menu-btn" class="text-gray-300 hover:text-white focus:outline-none p-2">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-fespati-dark border-t border-fespati-green px-2 pt-2 pb-3 space-y-1 sm:px-3 shadow-xl">
+            <button onclick="navigate('home')" class="block w-full text-left text-gray-300 hover:text-white px-3 py-3 rounded-md text-base font-medium"><i class="fa-solid fa-house w-6"></i> Beranda</button>
+            <button onclick="navigate('register')" class="block w-full text-left text-fespati-gold font-bold px-3 py-3 rounded-md text-base"><i class="fa-solid fa-user-plus w-6"></i> Daftar Anggota Baru</button>
+            <button onclick="navigate('renewal')" class="block w-full text-left text-gray-300 hover:text-white px-3 py-3 rounded-md text-base font-medium"><i class="fa-solid fa-id-card-clip w-6"></i> Perpanjang KTA</button>
+            <button onclick="navigate('status')" class="block w-full text-left text-gray-300 hover:text-white px-3 py-3 rounded-md text-base font-medium"><i class="fa-solid fa-magnifying-glass w-6"></i> Cek Status</button>
+            <button onclick="navigate('admin-login')" class="block w-full text-left text-gray-300 hover:text-white px-3 py-3 rounded-md text-base font-medium"><i class="fa-solid fa-lock w-6"></i> Login Admin</button>
+        </div>
+    </nav>
+
+    <!-- Main Content Wrapper -->
+    <main class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+
+        <section id="home" class="page-section active">
+            <!-- Hero -->
+            <div class="glass rounded-3xl p-8 md:p-12 shadow-xl mb-12 relative overflow-hidden bg-white">
+                <div class="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-fespati-green opacity-10 rounded-full blur-3xl"></div>
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between">
+                    <div class="md:w-3/5 mb-8 md:mb-0">
+                        <h1 class="text-4xl md:text-5xl font-extrabold text-fespati-dark mb-4 leading-tight">
+                            Sistem Informasi & Pendaftaran <br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-fespati-green to-fespati-gold">KTA FESPATI Lampung</span>
+                        </h1>
+                        <p class="text-gray-600 text-lg mb-8">Bergabunglah bersama Federasi Seni Panahan Tradisional Indonesia. Lestarikan sunnah dan budaya Nusantara melalui panahan tradisional.</p>
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button onclick="navigate('register')" class="bg-gradient-to-r from-fespati-green to-fespati-dark text-white px-8 py-4 rounded-full font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition text-center">
+                                Daftar Anggota Baru <i class="fa-solid fa-arrow-right ml-2"></i>
+                            </button>
+                            <button onclick="navigate('status')" class="glass border-fespati-green text-fespati-dark px-8 py-4 rounded-full font-bold text-lg shadow-md hover:bg-green-50 transition text-center">
+                                Cek Status KTA
+                            </button>
+                        </div>
+                    </div>
+                    <div class="md:w-1/3 flex justify-center">
+                        <img src="https://placehold.co/400x400/0a2e18/f59e0b?text=FESPATI\nArchery" alt="FESPATI Archery" class="w-64 h-64 object-cover rounded-full shadow-2xl border-4 border-white ring-4 ring-fespati-gold border-opacity-50">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Iuran & Kategori -->
+            <div class="grid md:grid-cols-3 gap-6 mb-12">
+                <div class="glass bg-white rounded-2xl p-6 border-t-4 border-fespati-green shadow-md hover:shadow-lg transition text-center">
+                    <div class="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center text-fespati-green text-2xl mb-4"><i class="fa-solid fa-user"></i></div>
+                    <h3 class="text-xl font-bold mb-2">KTA Baru (Umum)</h3>
+                    <p class="text-gray-500 text-sm mb-4">Untuk usia dewasa / umum.</p>
+                    <p class="text-3xl font-extrabold text-fespati-dark">Rp 85.000</p>
+                </div>
+                <div class="glass bg-white rounded-2xl p-6 border-t-4 border-fespati-gold shadow-md hover:shadow-lg transition text-center transform md:-translate-y-4">
+                    <div class="w-16 h-16 mx-auto bg-yellow-100 rounded-full flex items-center justify-center text-fespati-gold text-2xl mb-4"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <h3 class="text-xl font-bold mb-2">KTA Baru (Pelajar)</h3>
+                    <p class="text-gray-500 text-sm mb-4">Otomatis deteksi dari Tahun Lahir (Maks <span id="display-th-pelajar">2008</span>).</p>
+                    <p class="text-3xl font-extrabold text-fespati-gold">Rp 60.000</p>
+                </div>
+                <div class="glass bg-white rounded-2xl p-6 border-t-4 border-blue-500 shadow-md hover:shadow-lg transition text-center">
+                    <div class="w-16 h-16 mx-auto bg-blue-100 rounded-full flex items-center justify-center text-blue-500 text-2xl mb-4"><i class="fa-solid fa-id-card-clip"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Perpanjang KTA</h3>
+                    <p class="text-gray-500 text-sm mb-4">Bagi anggota yang KTA-nya kedaluwarsa.</p>
+                    <p class="text-3xl font-extrabold text-blue-600">Rp 55.000</p>
+                </div>
+            </div>
+
+            <!-- Visi Misi & Daftar Pengcab -->
+            <div class="grid lg:grid-cols-2 gap-8">
+                <div class="glass bg-white rounded-3xl p-8 shadow-md">
+                    <h2 class="text-2xl font-bold text-fespati-dark mb-6 border-b pb-2"><i class="fa-solid fa-landmark text-fespati-gold mr-2"></i> Visi & Misi FESPATI</h2>
+                    <ul class="space-y-4 text-gray-700">
+                        <li class="flex items-start"><i class="fa-solid fa-check text-green-500 mt-1 mr-3"></i> <span>Melestarikan panahan tradisional sebagai warisan budaya dan sunnah.</span></li>
+                        <li class="flex items-start"><i class="fa-solid fa-check text-green-500 mt-1 mr-3"></i> <span>Membina bibit atlet panahan tradisional berkualitas dari usia dini.</span></li>
+                        <li class="flex items-start"><i class="fa-solid fa-check text-green-500 mt-1 mr-3"></i> <span>Membangun persaudaraan (ukhuwah) antar perkumpulan panahan di seluruh Lampung.</span></li>
+                    </ul>
+                </div>
+                <div class="glass bg-white rounded-3xl p-8 shadow-md">
+                    <h2 class="text-2xl font-bold text-fespati-dark mb-6 border-b pb-2"><i class="fa-solid fa-sitemap text-fespati-gold mr-2"></i> Pengcab & Club Terdaftar</h2>
+                    <div id="home-pengcab-list" class="space-y-3 h-64 overflow-y-auto pr-2 custom-scrollbar">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="register" class="page-section">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-extrabold text-fespati-dark">Formulir Pendaftaran Anggota Baru</h2>
+                <p class="text-gray-600 mt-2">Lengkapi data diri Anda dengan benar sesuai identitas asli.</p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-8">
+                <!-- Form Container -->
+                <div class="glass bg-white rounded-3xl p-6 md:p-8 shadow-lg lg:w-2/3">
+                    <form id="form-register" onsubmit="submitRegistration(event)">
+                        
+                        <h3 class="text-lg font-bold text-fespati-green mb-4"><i class="fa-solid fa-address-card mr-2"></i> Data Pribadi</h3>
+                        <div class="grid md:grid-cols-2 gap-5 mb-6">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap *</label>
+                                <input type="text" id="reg-nama" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green focus:border-transparent outline-none transition" placeholder="Sesuai KTP/KK">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Jenis Kelamin *</label>
+                                <select id="reg-jk" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih...</option>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Tempat Lahir *</label>
+                                <input type="text" id="reg-tempatlahir" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal Lahir *</label>
+                                <input type="date" id="reg-tgllahir" required onchange="calculateCategory()" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Agama *</label>
+                                <select id="reg-agama" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="Islam">Islam</option>
+                                    <option value="Kristen">Kristen</option>
+                                    <option value="Katolik">Katolik</option>
+                                    <option value="Hindu">Hindu</option>
+                                    <option value="Buddha">Buddha</option>
+                                    <option value="Khonghucu">Khonghucu</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Kategori Pendaftaran</label>
+                                <div id="reg-kategori-display" class="w-full px-4 py-2 rounded-xl bg-gray-100 font-bold text-gray-600 border border-gray-200">Isi Tgl Lahir Dulu</div>
+                                <input type="hidden" id="reg-kategori" value="">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Alamat Lengkap *</label>
+                                <textarea id="reg-alamat" rows="2" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Email *</label>
+                                <input type="email" id="reg-email" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">No. HP / WhatsApp *</label>
+                                <input type="tel" id="reg-hp" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none" placeholder="08xxxxxxxxxx">
+                            </div>
+                        </div>
+
+                        <h3 class="text-lg font-bold text-fespati-green mb-4 border-t pt-4"><i class="fa-solid fa-users mr-2"></i> Data Keanggotaan</h3>
+                        <div class="grid md:grid-cols-2 gap-5 mb-6">
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Jabatan *</label>
+                                <select id="reg-jabatan" required onchange="updateKtaPreview()" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih Jabatan...</option>
+                                    <option value="Anggota Aktif">Anggota Aktif</option>
+                                    <option value="Pelatih / Coach">Pelatih / Coach</option>
+                                    <option value="Pengurus Pengda">Pengurus Pengda</option>
+                                    <option value="Pengurus Pengcab">Pengurus Pengcab</option>
+                                    <option value="Pengurus Club">Pengurus Club</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Pengurus Cabang *</label>
+                                <select id="reg-pengcab" required onchange="loadClubsForReg(); updateKtaPreview();" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih Pengcab...</option>
+                                    <!-- Terisi via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Perkumpulan / Club *</label>
+                                <select id="reg-club" required onchange="updateKtaPreview()" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih Club...</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <h3 class="text-lg font-bold text-fespati-green mb-4 border-t pt-4"><i class="fa-solid fa-image mr-2"></i> Foto Profil (Untuk KTA)</h3>
+                        <div class="mb-6 flex flex-col items-start">
+                            <input type="file" id="foto-input" accept="image/*" class="hidden" onchange="triggerCropper(event)">
+                            <button type="button" onclick="document.getElementById('foto-input').click()" class="bg-gray-100 hover:bg-gray-200 border-2 border-dashed border-gray-400 text-gray-700 px-6 py-4 rounded-xl font-medium transition flex items-center justify-center w-full md:w-auto">
+                                <i class="fa-solid fa-upload mr-2"></i> Pilih & Potong Foto
+                            </button>
+                            <input type="hidden" id="foto-base64" required>
+                            <p class="text-xs text-gray-500 mt-2">Gunakan pas foto formal/seragam FESPATI. Akan dipotong rasio 1:1.</p>
+                        </div>
+
+                        <h3 class="text-lg font-bold text-fespati-green mb-4 border-t pt-4"><i class="fa-solid fa-file-invoice-dollar mr-2"></i> Bukti Pembayaran</h3>
+                        <div class="mb-6">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Bukti Transfer Pendaftaran *</label>
+                            <input type="file" id="reg-bukti" accept="image/*" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none" onchange="convertRegBukti(event)">
+                            <input type="hidden" id="reg-bukti-base64" required>
+                            <div id="reg-bukti-preview-container" class="mt-2 hidden">
+                                <img src="" id="reg-bukti-preview" class="h-32 object-contain rounded-lg border shadow-sm">
+                            </div>
+                            <p class="text-xs text-gray-500 mt-2">Format: JPG/PNG. Pastikan nominal sesuai dengan kategori (Umum: Rp 85.000, Pelajar: Rp 60.000).</p>
+                        </div>
+
+                        <div class="border-t pt-6 mt-4">
+                            <button type="submit" id="btn-submit-reg" class="w-full bg-gradient-to-r from-fespati-green to-fespati-dark text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition text-lg">
+                                Kirim Pendaftaran <i class="fa-solid fa-paper-plane ml-2"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Live KTA Preview -->
+                <div class="lg:w-1/3 flex flex-col items-center">
+                    <div class="sticky top-28">
+                        <h3 class="text-center font-bold text-gray-700 mb-4">Live Preview KTA Digital</h3>
+                        <!-- KTA Card Design -->
+                        <div id="kta-preview-card" class="kta-card p-0 mx-auto shadow-2xl transform scale-90 md:scale-100 origin-top">
+                            <div class="kta-gold-accent"></div>
+                            
+                            <!-- Header KTA -->
+                            <div class="flex items-center justify-between p-4 pb-2 border-b border-white border-opacity-20 relative z-10">
+                                <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow">
+                                    <i class="fa-solid fa-bullseye text-fespati-green text-xl"></i>
+                                </div>
+                                <div class="text-right">
+                                    <h4 class="font-extrabold text-sm tracking-widest text-fespati-gold">KARTU TANDA ANGGOTA</h4>
+                                    <p class="text-xs font-semibold">FESPATI LAMPUNG</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Body KTA -->
+                            <div class="p-4 relative z-10 text-center">
+                                <!-- Photo Area -->
+                                <div class="w-32 h-32 mx-auto rounded-xl border-4 border-fespati-gold shadow-lg overflow-hidden bg-gray-200 flex items-center justify-center mb-3">
+                                    <img id="kta-foto-preview" src="https://placehold.co/300x300/e2e8f0/94a3b8?text=FOTO" class="w-full h-full object-cover">
+                                </div>
+                                
+                                <h2 id="kta-nama" class="text-xl font-bold uppercase truncate px-2 text-fespati-gold">NAMA LENGKAP</h2>
+                                <p id="kta-jabatan" class="text-sm font-semibold mb-3">JABATAN</p>
+                                
+                                <div class="bg-black bg-opacity-30 rounded-lg p-3 text-left text-xs space-y-1 backdrop-blur-sm">
+                                    <div class="flex"><span class="w-16 text-gray-300">ID Anggota</span><span class="font-mono font-bold">: FPT-XXX-XXXX</span></div>
+                                    <div class="flex"><span class="w-16 text-gray-300">Pengcab</span><span id="kta-pengcab" class="font-bold truncate">: -</span></div>
+                                    <div class="flex"><span class="w-16 text-gray-300">Club</span><span id="kta-club" class="font-bold truncate">: -</span></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Footer KTA / QR -->
+                            <div class="absolute bottom-0 w-full p-4 bg-fespati-dark bg-opacity-80 flex items-center justify-between backdrop-blur-md">
+                                <div class="text-xs w-2/3">
+                                    <p class="mb-1">Berlaku Selama Menjadi Anggota</p>
+                                    <p class="text-gray-400 text-[10px]">Pindai QR Code untuk verifikasi validitas kartu.</p>
+                                </div>
+                                <div class="w-16 h-16 bg-white p-1 rounded-md shadow">
+                                    <!-- Dummy QR for preview -->
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=Preview" class="w-full h-full">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="renewal" class="page-section">
+            <div class="max-w-2xl mx-auto">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-extrabold text-fespati-dark">Form Perpanjang KTA</h2>
+                    <p class="text-gray-600 mt-2">Biaya perpanjangan Rp 55.000. Lengkapi form dan unggah bukti transfer.</p>
+                </div>
+                
+                <div class="glass bg-white rounded-3xl p-6 md:p-8 shadow-lg">
+                    <form id="form-renewal" onsubmit="submitRenewal(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap Sesuai KTA *</label>
+                                <input type="text" id="ren-nama" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Pengurus Cabang *</label>
+                                <select id="ren-pengcab" required onchange="loadClubsForRen()" class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih Pengcab...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Perkumpulan / Club *</label>
+                                <select id="ren-club" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                                    <option value="">Pilih Club...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Upload Bukti Transfer *</label>
+                                <input type="file" id="ren-bukti" accept="image/*" required class="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none" onchange="convertRenImage(event)">
+                                <input type="hidden" id="ren-bukti-base64">
+                                <div id="ren-preview" class="mt-2 hidden">
+                                    <img src="" id="ren-img-preview" class="h-32 object-contain rounded-lg border">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition text-lg mt-4">
+                                Kirim Permintaan Perpanjangan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section id="status" class="page-section">
+            <div class="max-w-xl mx-auto">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-extrabold text-fespati-dark">Cek Status & Unduh KTA</h2>
+                    <p class="text-gray-600 mt-2">Masukkan Email atau No HP yang terdaftar.</p>
+                </div>
+
+                <div class="glass bg-white rounded-3xl p-6 shadow-lg mb-8">
+                    <form onsubmit="checkStatus(event)" class="flex gap-2">
+                        <input type="text" id="cek-input" required placeholder="Email / No HP..." class="flex-grow px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none">
+                        <button type="submit" class="bg-fespati-dark hover:bg-black text-white px-6 py-3 rounded-xl font-bold shadow-md transition">
+                            <i class="fa-solid fa-search"></i> Cek
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Result Card (Hidden by default) -->
+                <div id="status-result" class="hidden glass bg-white rounded-3xl p-6 shadow-lg text-center">
+                    <div id="status-icon" class="text-4xl mb-3 text-yellow-500"><i class="fa-solid fa-clock"></i></div>
+                    <h3 id="status-text" class="text-2xl font-bold mb-1">Menunggu Verifikasi</h3>
+                    <p id="status-detail" class="text-gray-600 mb-6">Data Anda sedang diperiksa oleh Admin.</p>
+                    
+                    <div id="download-kta-btn" class="hidden">
+                        <button onclick="downloadKTA()" class="bg-fespati-green hover:bg-green-700 text-white px-6 py-3 rounded-xl font-bold shadow-md transition w-full">
+                            <i class="fa-solid fa-download mr-2"></i> Unduh KTA Digital
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin-login" class="page-section">
+            <div class="max-w-md mx-auto mt-10">
+                <div class="glass bg-white rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-fespati-green to-fespati-gold"></div>
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 bg-fespati-dark rounded-full flex items-center justify-center text-white text-2xl mx-auto mb-4 shadow">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </div>
+                        <h2 class="text-2xl font-extrabold text-gray-800">Login Administrator</h2>
+                    </div>
+                    
+                    <form onsubmit="handleLogin(event)">
+                        <div class="mb-5">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Username</label>
+                            <input type="text" id="login-user" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none bg-gray-50">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                            <input type="password" id="login-pass" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-fespati-green outline-none bg-gray-50">
+                        </div>
+                        <button type="submit" class="w-full bg-fespati-dark hover:bg-black text-white font-bold py-3 px-4 rounded-xl shadow-lg transition">
+                            Masuk <i class="fa-solid fa-right-to-bracket ml-2"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section id="admin-dashboard" class="page-section">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-fespati-dark">Dashboard Admin</h2>
+                    <p class="text-gray-600">Login sebagai: <span id="admin-role-badge" class="font-bold text-fespati-green bg-green-100 px-2 py-1 rounded-md text-sm">Master Admin</span></p>
+                </div>
+                <div class="space-x-2">
+                    <button onclick="openSettingsModal()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg text-sm font-bold shadow transition"><i class="fa-solid fa-cog"></i> Pengaturan</button>
+                    <button onclick="logout()" class="bg-red-100 hover:bg-red-200 text-red-600 px-4 py-2 rounded-lg text-sm font-bold shadow transition"><i class="fa-solid fa-power-off"></i> Keluar</button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-4 rounded-2xl shadow border-l-4 border-blue-500">
+                    <p class="text-gray-500 text-xs font-bold uppercase">Total Pendaftar</p>
+                    <p class="text-2xl font-extrabold" id="stat-total">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow border-l-4 border-green-500">
+                    <p class="text-gray-500 text-xs font-bold uppercase">Disetujui</p>
+                    <p class="text-2xl font-extrabold text-green-600" id="stat-approved">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow border-l-4 border-yellow-500">
+                    <p class="text-gray-500 text-xs font-bold uppercase">Menunggu</p>
+                    <p class="text-2xl font-extrabold text-yellow-600" id="stat-pending">0</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl shadow border-l-4 border-red-500">
+                    <p class="text-gray-500 text-xs font-bold uppercase">Ditolak</p>
+                    <p class="text-2xl font-extrabold text-red-600" id="stat-rejected">0</p>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                <!-- Chart -->
+                <div class="lg:col-span-1 bg-white p-5 rounded-3xl shadow">
+                    <h3 class="font-bold text-gray-700 mb-4 text-center">Sebaran Anggota per Pengcab</h3>
+                    <div class="w-full h-48 flex justify-center items-center">
+                        <canvas id="pengcabChart"></canvas>
+                    </div>
+                </div>
+                <!-- Data Filter & Table -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-3xl shadow flex flex-col">
+                    <div class="flex flex-col sm:flex-row justify-between mb-4 gap-2">
+                        <h3 class="font-bold text-gray-700 text-lg">Data Pendaftar</h3>
+                        <div class="flex gap-2">
+                            <select id="filter-status" onchange="renderAdminTable()" class="px-3 py-1 border rounded-lg text-sm outline-none">
+                                <option value="all">Semua Status</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                            <input type="text" id="search-data" oninput="renderAdminTable()" placeholder="Cari nama..." class="px-3 py-1 border rounded-lg text-sm outline-none">
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto flex-grow border rounded-xl">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-gray-50 text-gray-600 font-bold border-b">
+                                <tr>
+                                    <th class="px-4 py-3">Nama & Jabatan</th>
+                                    <th class="px-4 py-3">Kategori</th>
+                                    <th class="px-4 py-3">Pengcab / Club</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body" class="divide-y text-gray-700">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Cropper -->
+    <div id="cropper-modal" class="fixed inset-0 z-[100] bg-black bg-opacity-80 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl flex flex-col h-[80vh] md:h-auto">
+            <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+                <h3 class="font-bold text-lg text-gray-800">Potong Foto (Rasio 1:1)</h3>
+                <button onclick="closeCropper()" class="text-gray-500 hover:text-red-500"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="flex-grow p-4 bg-gray-900 flex items-center justify-center overflow-hidden h-64 md:h-96 relative">
+                <img id="image-to-crop" class="max-w-full max-h-full">
+            </div>
+            <div class="p-4 border-t flex justify-end gap-2 bg-gray-50">
+                <button onclick="closeCropper()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium">Batal</button>
+                <button onclick="applyCrop()" class="px-4 py-2 bg-fespati-green text-white rounded-lg font-bold">Gunakan Foto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Admin -->
+    <div id="settings-modal" class="fixed inset-0 z-[60] bg-black bg-opacity-50 hidden flex-col items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-5 border-b bg-fespati-dark text-white flex justify-between items-center">
+                <h3 class="font-bold text-lg"><i class="fa-solid fa-cogs mr-2"></i> Pengaturan Sistem</h3>
+                <button onclick="closeSettingsModal()" class="text-gray-300 hover:text-white"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto">
+                
+                <!-- GAS Setup -->
+                <div class="mb-6 bg-gray-50 p-4 rounded-xl border">
+                    <h4 class="font-bold text-gray-800 mb-2">Konfigurasi Google Apps Script URL</h4>
+                    <input type="text" id="set-gas-url" class="w-full px-3 py-2 border rounded-lg text-sm mb-2" placeholder="https://script.google.com/macros/s/..../exec">
+                    <p class="text-xs text-gray-500">Gunakan mock mode (simpan di browser) jika URL dikosongkan untuk testing.</p>
+                </div>
+
+                <!-- Aturan Pelajar -->
+                <div class="mb-6 bg-gray-50 p-4 rounded-xl border">
+                    <h4 class="font-bold text-gray-800 mb-2">Batas Tahun Kelahiran (Kategori Pelajar)</h4>
+                    <div class="flex items-center gap-4">
+                        <input type="number" id="set-th-pelajar" class="w-32 px-3 py-2 border rounded-lg text-sm" value="2008">
+                        <span class="text-sm text-gray-600">Tahun lahir &ge; angka ini otomatis masuk "Pelajar"</span>
+                    </div>
+                </div>
+
+                <!-- Manajemen Master Data & Password (Mock) -->
+                <div class="mb-6 bg-gray-50 p-4 rounded-xl border">
+                    <h4 class="font-bold text-gray-800 mb-2">Ubah Password Admin</h4>
+                    <div class="flex gap-2">
+                        <input type="password" id="set-new-pass" placeholder="Password Baru..." class="flex-grow px-3 py-2 border rounded-lg text-sm">
+                        <button onclick="changePassword()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold">Simpan</button>
+                    </div>
+                </div>
+
+            </div>
+            <div class="p-4 border-t flex justify-end bg-gray-50">
+                <button onclick="saveSettings()" class="px-6 py-2 bg-fespati-green text-white rounded-xl font-bold shadow">Simpan Pengaturan</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Div khusus untuk me-render KTA Asli untuk dicetak (Tersembunyi) -->
+    <div id="print-kta-container" class="hidden fixed top-0 left-0 bg-white z-[200] w-full h-full flex items-center justify-center p-8">
+        <div id="kta-real-print" class="kta-card shadow-none border m-auto" style="transform: scale(1.2);">
+           <!-- Isi di-generate via JS -->
+        </div>
+        <button onclick="document.getElementById('print-kta-container').classList.add('hidden')" class="absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow">Tutup Preview Cetak</button>
+        <button onclick="window.print()" class="absolute top-4 right-32 bg-blue-600 text-white px-4 py-2 rounded-lg shadow"><i class="fa-solid fa-print"></i> Cetak Dokumen</button>
+    </div>
+
+    <script>
+        // === KONFIGURASI STATE & DATA AWAL ===
+        const state = {
+            gasUrl: localStorage.getItem('gasUrl') || '',
+            thPelajar: parseInt(localStorage.getItem('thPelajar')) || 2008,
+            currentUserRole: null, // 'master', 'pringsewu', 'tanggamus', etc.
+            mockData: JSON.parse(localStorage.getItem('mockData')) || [] // Array untuk simulasi DB
+        };
+
+        const masterData = {
+            "Pringsewu": ["KAC", "GAC", "SAC"],
+            "Tanggamus": ["TAC"],
+            "Kota Bandar Lampung": ["HBAL", "FAC", "ASAC", "AS-SAJIIDA", "ATAC", "AHTAC"],
+            "Pesawaran": ["GTA"]
+        };
+
+        const adminCredentials = {
+            "admin": { pass: "admin123", role: "master" },
+            "pringsewu": { pass: "pringsewu123", role: "Pringsewu" },
+            "tanggamus": { pass: "tanggamus123", role: "Tanggamus" },
+            "bandarlampung": { pass: "bdl123", role: "Kota Bandar Lampung" },
+            "pesawaran": { pass: "pesawaran123", role: "Pesawaran" }
+        };
+
+        // Inisialisasi awal
+        document.addEventListener('DOMContentLoaded', () => {
+            initData();
+            document.getElementById('display-th-pelajar').innerText = state.thPelajar;
+            
+            // Mobile menu toggle
+            document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                const menu = document.getElementById('mobile-menu');
+                menu.classList.toggle('hidden');
+            });
+        });
+
+        function initData() {
+            // Populate Selects
+            const populate = (id) => {
+                const el = document.getElementById(id);
+                if(!el) return;
+                el.innerHTML = '<option value="">Pilih Pengcab...</option>';
+                Object.keys(masterData).forEach(p => {
+                    el.innerHTML += `<option value="${p}">${p}</option>`;
+                });
+            };
+            populate('reg-pengcab');
+            populate('ren-pengcab');
+            
+            // Load list on home
+            const homeList = document.getElementById('home-pengcab-list');
+            let html = '';
+            for(const [pengcab, clubs] of Object.entries(masterData)) {
+                html += `
+                <div class="border rounded-xl p-3 bg-gray-50">
+                    <h4 class="font-bold text-fespati-green"><i class="fa-solid fa-map-pin mr-1"></i> ${pengcab}</h4>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                        ${clubs.map(c => `<span class="bg-white border text-xs px-2 py-1 rounded-md text-gray-600 shadow-sm">${c}</span>`).join('')}
+                    </div>
+                </div>`;
+            }
+            homeList.innerHTML = html;
+        }
+
+        // SPA Navigation
+        function navigate(pageId) {
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+            document.getElementById('mobile-menu').classList.add('hidden'); // auto close menu
+
+            if(pageId === 'admin-dashboard') {
+                if(!state.currentUserRole) {
+                    navigate('admin-login');
+                    return;
+                }
+                renderAdminTable();
+                renderChart();
+            }
+        }
+
+        // === LOGIKA FORM PENDAFTARAN ===
+        function loadClubsForReg() {
+            const pengcab = document.getElementById('reg-pengcab').value;
+            const clubSelect = document.getElementById('reg-club');
+            clubSelect.innerHTML = '<option value="">Pilih Club...</option>';
+            if(pengcab && masterData[pengcab]) {
+                masterData[pengcab].forEach(c => {
+                    clubSelect.innerHTML += `<option value="${c}">${c}</option>`;
+                });
+            }
+        }
+
+        function calculateCategory() {
+            const tgl = document.getElementById('reg-tgllahir').value;
+            if(!tgl) return;
+            const year = parseInt(tgl.split('-')[0]);
+            let cat = year >= state.thPelajar ? "Pelajar" : "Umum";
+            document.getElementById('reg-kategori').value = cat;
+            
+            const display = document.getElementById('reg-kategori-display');
+            display.innerText = `Kategori: ${cat}`;
+            display.className = cat === 'Pelajar' 
+                ? 'w-full px-4 py-2 rounded-xl bg-yellow-100 font-bold text-fespati-darkgold border border-yellow-300' 
+                : 'w-full px-4 py-2 rounded-xl bg-green-100 font-bold text-fespati-dark border border-green-300';
+        }
+
+        function updateKtaPreview() {
+            const nama = document.getElementById('reg-nama').value || 'NAMA LENGKAP';
+            const jab = document.getElementById('reg-jabatan').value || 'JABATAN';
+            const pengcab = document.getElementById('reg-pengcab').value || '-';
+            const club = document.getElementById('reg-club').value || '-';
+            
+            document.getElementById('kta-nama').innerText = nama;
+            document.getElementById('kta-jabatan').innerText = jab;
+            document.getElementById('kta-pengcab').innerText = `: ${pengcab}`;
+            document.getElementById('kta-club').innerText = `: ${club}`;
+        }
+        
+        // Listen to name changes for KTA preview
+        document.getElementById('reg-nama').addEventListener('input', updateKtaPreview);
+
+        // === CROPPER LOGIC ===
+        let cropper;
+        function triggerCropper(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('image-to-crop');
+                    img.src = e.target.result;
+                    document.getElementById('cropper-modal').classList.remove('hidden');
+                    document.getElementById('cropper-modal').classList.add('flex');
+                    
+                    if(cropper) cropper.destroy();
+                    cropper = new Cropper(img, {
+                        aspectRatio: 1,
+                        viewMode: 2,
+                        background: false
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function closeCropper() {
+            document.getElementById('cropper-modal').classList.add('hidden');
+            document.getElementById('cropper-modal').classList.remove('flex');
+            document.getElementById('foto-input').value = '';
+        }
+
+        function applyCrop() {
+            if(!cropper) return;
+            // Get low res base64 to save space in GSheets
+            const canvas = cropper.getCroppedCanvas({ width: 300, height: 300 });
+            const base64 = canvas.toDataURL('image/jpeg', 0.7);
+            document.getElementById('foto-base64').value = base64;
+            document.getElementById('kta-foto-preview').src = base64;
+            closeCropper();
+        }
+
+        function convertRegBukti(event) {
+            const file = event.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Kompresi sederhana via canvas
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX = 600;
+                        let w = img.width, h = img.height;
+                        if(w > h && w > MAX) { h *= MAX/w; w = MAX; }
+                        else if (h > MAX) { w *= MAX/h; h = MAX; }
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const b64 = canvas.toDataURL('image/jpeg', 0.6);
+                        document.getElementById('reg-bukti-base64').value = b64;
+                        document.getElementById('reg-bukti-preview').src = b64;
+                        document.getElementById('reg-bukti-preview-container').classList.remove('hidden');
+                    }
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // === SUBMIT REGISTRATION ===
+        function submitRegistration(e) {
+            e.preventDefault();
+            const base64 = document.getElementById('foto-base64').value;
+            if(!base64) {
+                Swal.fire("Peringatan", "Harap unggah dan potong foto KTA!", "warning");
+                return;
+            }
+            
+            const buktiBase64 = document.getElementById('reg-bukti-base64').value;
+            if(!buktiBase64) {
+                Swal.fire("Peringatan", "Harap unggah bukti transfer pendaftaran!", "warning");
+                return;
+            }
+
+            const data = {
+                action: 'register',
+                id: 'FPT-' + Math.floor(Math.random() * 1000000).toString().padStart(6, '0'),
+                nama: document.getElementById('reg-nama').value.toUpperCase(),
+                jk: document.getElementById('reg-jk').value,
+                tempatLahir: document.getElementById('reg-tempatlahir').value,
+                tglLahir: document.getElementById('reg-tgllahir').value,
+                agama: document.getElementById('reg-agama').value,
+                kategori: document.getElementById('reg-kategori').value,
+                alamat: document.getElementById('reg-alamat').value,
+                email: document.getElementById('reg-email').value,
+                hp: document.getElementById('reg-hp').value,
+                jabatan: document.getElementById('reg-jabatan').value,
+                pengcab: document.getElementById('reg-pengcab').value,
+                club: document.getElementById('reg-club').value,
+                foto: base64,
+                buktiTransfer: buktiBase64,
+                status: 'Pending',
+                tglDaftar: new Date().toLocaleDateString('id-ID')
+            };
+
+            // Tampilkan Loading
+            Swal.fire({ title: 'Memproses...', text: 'Mengirim data pendaftaran', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            if(state.gasUrl) {
+                // REAL API CALL
+                fetch(state.gasUrl, { method: 'POST', body: JSON.stringify(data) })
+                .then(res => res.json())
+                .then(res => {
+                    Swal.fire("Berhasil!", "Pendaftaran terkirim. Tunggu verifikasi admin.", "success");
+                    e.target.reset();
+                    document.getElementById('kta-foto-preview').src = 'https://placehold.co/300x300/e2e8f0/94a3b8?text=FOTO';
+                    document.getElementById('reg-bukti-preview-container').classList.add('hidden');
+                    updateKtaPreview();
+                }).catch(err => {
+                    Swal.fire("Error", "Gagal mengirim data: " + err, "error");
+                });
+            } else {
+                // MOCK MODE (Local Storage)
+                setTimeout(() => {
+                    state.mockData.push(data);
+                    localStorage.setItem('mockData', JSON.stringify(state.mockData));
+                    Swal.fire("Berhasil (Mock)!", "Pendaftaran tersimpan lokal. ID: " + data.id, "success");
+                    e.target.reset();
+                    document.getElementById('kta-foto-preview').src = 'https://placehold.co/300x300/e2e8f0/94a3b8?text=FOTO';
+                    document.getElementById('reg-bukti-preview-container').classList.add('hidden');
+                    updateKtaPreview();
+                    navigate('home');
+                }, 1000);
+            }
+        }
+
+        // === PERPANJANG LOGIC ===
+        function loadClubsForRen() {
+            const pengcab = document.getElementById('ren-pengcab').value;
+            const clubSelect = document.getElementById('ren-club');
+            clubSelect.innerHTML = '<option value="">Pilih Club...</option>';
+            if(pengcab && masterData[pengcab]) {
+                masterData[pengcab].forEach(c => clubSelect.innerHTML += `<option value="${c}">${c}</option>`);
+            }
+        }
+
+        function convertRenImage(event) {
+            const file = event.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Kompresi sederhana via canvas
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX = 600;
+                        let w = img.width, h = img.height;
+                        if(w > h && w > MAX) { h *= MAX/w; w = MAX; }
+                        else if (h > MAX) { w *= MAX/h; h = MAX; }
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const b64 = canvas.toDataURL('image/jpeg', 0.6);
+                        document.getElementById('ren-bukti-base64').value = b64;
+                        document.getElementById('ren-img-preview').src = b64;
+                        document.getElementById('ren-preview').classList.remove('hidden');
+                    }
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function submitRenewal(e) {
+            e.preventDefault();
+            Swal.fire({ title: 'Memproses...', text: 'Mengirim perpanjangan', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            
+            // Dalam implementasi nyata, kirim payload 'renewal' ke backend.
+            setTimeout(() => {
+                Swal.fire("Terkirim", "Permintaan perpanjangan dan bukti transfer telah dikirim ke Admin.", "success");
+                e.target.reset();
+                document.getElementById('ren-preview').classList.add('hidden');
+            }, 1000);
+        }
+
+        // === CEK STATUS ===
+        let currentKTAData = null; // Store user data if approved
+        function checkStatus(e) {
+            e.preventDefault();
+            const input = document.getElementById('cek-input').value.toLowerCase();
+            
+            // Mock Pencarian (Biasanya Fetch GET API)
+            const found = state.mockData.find(d => d.email.toLowerCase() === input || d.hp === input);
+            
+            const resCard = document.getElementById('status-result');
+            const icon = document.getElementById('status-icon');
+            const txt = document.getElementById('status-text');
+            const dtl = document.getElementById('status-detail');
+            const btn = document.getElementById('download-kta-btn');
+            
+            resCard.classList.remove('hidden');
+            btn.classList.add('hidden');
+            
+            if(!found) {
+                icon.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+                icon.className = 'text-4xl mb-3 text-red-500';
+                txt.innerText = 'Data Tidak Ditemukan';
+                dtl.innerText = 'Pastikan Email atau No HP benar.';
+            } else {
+                if(found.status === 'Pending') {
+                    icon.innerHTML = '<i class="fa-solid fa-clock"></i>';
+                    icon.className = 'text-4xl mb-3 text-yellow-500';
+                    txt.innerText = 'Menunggu Verifikasi Admin';
+                    dtl.innerText = `Halo ${found.nama}, data Anda sedang dicek.`;
+                } else if(found.status === 'Rejected') {
+                    icon.innerHTML = '<i class="fa-solid fa-ban"></i>';
+                    icon.className = 'text-4xl mb-3 text-red-500';
+                    txt.innerText = 'Pendaftaran Ditolak';
+                    dtl.innerText = `Mohon maaf ${found.nama}, hubungi admin pengcab Anda.`;
+                } else if(found.status === 'Approved') {
+                    icon.innerHTML = '<i class="fa-solid fa-check-circle"></i>';
+                    icon.className = 'text-4xl mb-3 text-green-500';
+                    txt.innerText = 'KTA Aktif';
+                    dtl.innerText = `Selamat ${found.nama}, KTA Anda sudah terbit.`;
+                    currentKTAData = found;
+                    btn.classList.remove('hidden');
+                }
+            }
+        }
+
+        function downloadKTA() {
+            if(!currentKTAData) return;
+            generateRealKTA(currentKTAData);
+            document.getElementById('print-kta-container').classList.remove('hidden');
+        }
+
+        // === ADMIN LOGIC ===
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            
+            const cred = adminCredentials[u];
+            if(cred && cred.pass === p) {
+                state.currentUserRole = cred.role;
+                Swal.fire({icon: 'success', title: 'Login Berhasil', showConfirmButton:false, timer: 1000}).then(()=>{
+                    document.getElementById('admin-role-badge').innerText = cred.role === 'master' ? 'Master Admin' : 'Admin ' + cred.role;
+                    document.getElementById('login-user').value = '';
+                    document.getElementById('login-pass').value = '';
+                    navigate('admin-dashboard');
+                });
+            } else {
+                Swal.fire("Gagal", "Username atau Password salah!", "error");
+            }
+        }
+
+        function logout() {
+            state.currentUserRole = null;
+            navigate('home');
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-table-body');
+            const filterStat = document.getElementById('filter-status').value;
+            const search = document.getElementById('search-data').value.toLowerCase();
+            
+            let dataToShow = state.mockData;
+            
+            // Filter by role (Pengcab)
+            if(state.currentUserRole !== 'master') {
+                dataToShow = dataToShow.filter(d => d.pengcab === state.currentUserRole);
+            }
+            
+            // Filter by status
+            if(filterStat !== 'all') {
+                dataToShow = dataToShow.filter(d => d.status === filterStat);
+            }
+            
+            // Filter by search
+            if(search) {
+                dataToShow = dataToShow.filter(d => d.nama.toLowerCase().includes(search) || d.id.toLowerCase().includes(search));
+            }
+
+            // Update Stats
+            document.getElementById('stat-total').innerText = dataToShow.length;
+            document.getElementById('stat-approved').innerText = dataToShow.filter(d=>d.status==='Approved').length;
+            document.getElementById('stat-pending').innerText = dataToShow.filter(d=>d.status==='Pending').length;
+            document.getElementById('stat-rejected').innerText = dataToShow.filter(d=>d.status==='Rejected').length;
+
+            tbody.innerHTML = '';
+            if(dataToShow.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">Tidak ada data</td></tr>';
+                return;
+            }
+
+            dataToShow.forEach((d, index) => {
+                let statBadge = '';
+                if(d.status === 'Pending') statBadge = '<span class="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full font-bold">Pending</span>';
+                if(d.status === 'Approved') statBadge = '<span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full font-bold">Approved</span>';
+                if(d.status === 'Rejected') statBadge = '<span class="px-2 py-1 bg-red-100 text-red-700 text-xs rounded-full font-bold">Rejected</span>';
+
+                tbody.innerHTML += `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3">
+                        <div class="flex items-center">
+                            <img src="${d.foto}" class="w-10 h-10 rounded-full object-cover mr-3 border">
+                            <div>
+                                <p class="font-bold text-sm">${d.nama}</p>
+                                <p class="text-xs text-gray-500">${d.id} - ${d.jabatan}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-sm">${d.kategori}</td>
+                    <td class="px-4 py-3 text-sm font-semibold">${d.pengcab} <br> <span class="text-xs font-normal text-gray-500">${d.club}</span></td>
+                    <td class="px-4 py-3">${statBadge}</td>
+                    <td class="px-4 py-3 text-center space-x-1">
+                        ${d.status === 'Pending' ? `
+                            <button onclick="changeStatus('${d.id}', 'Approved')" class="bg-green-500 hover:bg-green-600 text-white p-1.5 rounded" title="Setujui"><i class="fa-solid fa-check"></i></button>
+                            <button onclick="changeStatus('${d.id}', 'Rejected')" class="bg-red-500 hover:bg-red-600 text-white p-1.5 rounded" title="Tolak"><i class="fa-solid fa-times"></i></button>
+                        ` : ''}
+                        ${d.status === 'Approved' ? `
+                            <button onclick="adminPrintKTA('${d.id}')" class="bg-blue-500 hover:bg-blue-600 text-white p-1.5 rounded" title="Cetak KTA"><i class="fa-solid fa-print"></i></button>
+                        ` : ''}
+                        <button onclick="deleteData('${d.id}')" class="bg-gray-300 hover:bg-gray-400 text-gray-700 p-1.5 rounded" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function changeStatus(id, newStatus) {
+            // Update MOCK Data
+            const idx = state.mockData.findIndex(d => d.id === id);
+            if(idx !== -1) {
+                state.mockData[idx].status = newStatus;
+                localStorage.setItem('mockData', JSON.stringify(state.mockData));
+                renderAdminTable();
+                renderChart();
+                Swal.fire("Berhasil", "Status diubah menjadi " + newStatus, "success");
+                
+                // PANGGIL REAL API DISINI JIKA GAS URL ADA
+            }
+        }
+        
+        function deleteData(id) {
+            Swal.fire({
+                title: 'Hapus Data?', text: "Tindakan ini tidak bisa dibatalkan!", icon: 'warning',
+                showCancelButton: true, confirmButtonColor: '#d33', cancelButtonColor: '#3085d6', confirmButtonText: 'Ya, hapus!'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    state.mockData = state.mockData.filter(d => d.id !== id);
+                    localStorage.setItem('mockData', JSON.stringify(state.mockData));
+                    renderAdminTable();
+                    renderChart();
+                    Swal.fire('Terhapus!', 'Data berhasil dihapus.', 'success');
+                }
+            });
+        }
+
+        // === CETAK KTA ADMIN / USER ===
+        function adminPrintKTA(id) {
+            const data = state.mockData.find(d => d.id === id);
+            if(data) {
+                generateRealKTA(data);
+                document.getElementById('print-kta-container').classList.remove('hidden');
+            }
+        }
+
+        function generateRealKTA(data) {
+            const container = document.getElementById('kta-real-print');
+            container.innerHTML = `
+                <div class="kta-gold-accent"></div>
+                <div class="flex items-center justify-between p-4 pb-2 border-b border-white border-opacity-20 relative z-10">
+                    <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow">
+                        <i class="fa-solid fa-bullseye text-fespati-green text-xl"></i>
+                    </div>
+                    <div class="text-right">
+                        <h4 class="font-extrabold text-sm tracking-widest text-fespati-gold">KARTU TANDA ANGGOTA</h4>
+                        <p class="text-xs font-semibold">FESPATI LAMPUNG</p>
+                    </div>
+                </div>
+                <div class="p-4 relative z-10 text-center">
+                    <div class="w-32 h-32 mx-auto rounded-xl border-4 border-fespati-gold shadow-lg overflow-hidden bg-gray-200 flex items-center justify-center mb-3">
+                        <img src="${data.foto}" class="w-full h-full object-cover">
+                    </div>
+                    <h2 class="text-xl font-bold uppercase truncate px-2 text-fespati-gold">${data.nama}</h2>
+                    <p class="text-sm font-semibold mb-3">${data.jabatan}</p>
+                    <div class="bg-black bg-opacity-30 rounded-lg p-3 text-left text-xs space-y-1 backdrop-blur-sm">
+                        <div class="flex"><span class="w-16 text-gray-300">ID Anggota</span><span class="font-mono font-bold">: ${data.id}</span></div>
+                        <div class="flex"><span class="w-16 text-gray-300">Kategori</span><span class="font-bold">: ${data.kategori}</span></div>
+                        <div class="flex"><span class="w-16 text-gray-300">Pengcab</span><span class="font-bold truncate">: ${data.pengcab}</span></div>
+                        <div class="flex"><span class="w-16 text-gray-300">Club</span><span class="font-bold truncate">: ${data.club}</span></div>
+                    </div>
+                </div>
+                <div class="absolute bottom-0 w-full p-4 bg-fespati-dark bg-opacity-90 flex items-center justify-between backdrop-blur-md">
+                    <div class="text-xs w-2/3 text-left">
+                        <p class="mb-1 font-semibold">Berlaku Selama Menjadi Anggota</p>
+                        <p class="text-gray-400 text-[10px]">Tgl Daftar: ${data.tglDaftar}</p>
+                    </div>
+                    <div class="w-16 h-16 bg-white p-1 rounded-md shadow flex justify-center items-center" id="qrcode-container"></div>
+                </div>
+            `;
+            
+            // Generate Real QR
+            setTimeout(() => {
+                document.getElementById('qrcode-container').innerHTML = "";
+                new QRCode(document.getElementById('qrcode-container'), {
+                    text: `ID:${data.id}|NAMA:${data.nama}|STATUS:${data.status}`,
+                    width: 56,
+                    height: 56,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L
+                });
+            }, 100);
+        }
+
+        // === CHART.JS ===
+        let chartInstance = null;
+        function renderChart() {
+            const ctx = document.getElementById('pengcabChart').getContext('2d');
+            
+            let dataToCount = state.mockData;
+            // Kumpulkan total per pengcab
+            const counts = {};
+            Object.keys(masterData).forEach(p => counts[p] = 0);
+            
+            dataToCount.forEach(d => {
+                if(counts[d.pengcab] !== undefined && d.status === 'Approved') {
+                    counts[d.pengcab]++;
+                }
+            });
+
+            if(chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(counts),
+                    datasets: [{
+                        data: Object.values(counts),
+                        backgroundColor: ['#16a34a', '#f59e0b', '#3b82f6', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: {font:{size:10}} } } }
+            });
+        }
+
+        // === PENGATURAN ===
+        function openSettingsModal() {
+            if(state.currentUserRole !== 'master') {
+                Swal.fire("Akses Ditolak", "Hanya Master Admin yang bisa membuka pengaturan.", "error");
+                return;
+            }
+            document.getElementById('set-gas-url').value = state.gasUrl;
+            document.getElementById('set-th-pelajar').value = state.thPelajar;
+            document.getElementById('settings-modal').classList.remove('hidden');
+            document.getElementById('settings-modal').classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('settings-modal').classList.remove('flex');
+        }
+
+        function saveSettings() {
+            state.gasUrl = document.getElementById('set-gas-url').value;
+            state.thPelajar = parseInt(document.getElementById('set-th-pelajar').value);
+            
+            localStorage.setItem('gasUrl', state.gasUrl);
+            localStorage.setItem('thPelajar', state.thPelajar);
+            document.getElementById('display-th-pelajar').innerText = state.thPelajar;
+            
+            closeSettingsModal();
+            Swal.fire("Tersimpan", "Pengaturan berhasil diperbarui.", "success");
+        }
+
+        function changePassword() {
+            Swal.fire("Info", "Fitur ubah password admin berfungsi via Google Apps Script pada implementasi nyatanya.", "info");
+        }
+    </script>
+</body>
+</html>
